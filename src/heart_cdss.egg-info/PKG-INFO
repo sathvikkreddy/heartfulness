@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: heart-cdss
+Version: 0.1.0
+Summary: Heart disease clinical decision support backend for SEML assignment.
+Requires-Python: >=3.10
+Requires-Dist: pandas>=2.2
+Requires-Dist: numpy>=1.26
+Requires-Dist: scikit-learn>=1.4
+Requires-Dist: joblib>=1.3
+Requires-Dist: fastapi>=0.111
+Requires-Dist: uvicorn[standard]>=0.29
+Requires-Dist: pydantic>=2.7
+Requires-Dist: streamlit>=1.41
+Provides-Extra: dev
+Requires-Dist: pytest>=8.2; extra == "dev"
+Requires-Dist: httpx2>=0.28; extra == "dev"
