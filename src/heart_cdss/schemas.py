@@ -33,4 +33,5 @@ class PredictionResponse(BaseModel):
     threshold: float
     model_version: str
     model_name: str
+    event_id: str | None = None
     top_factors: list[FeatureFactor]

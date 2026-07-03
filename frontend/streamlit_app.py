@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import requests
 import streamlit as st
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -10,10 +11,9 @@ SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from heart_cdss.inference.pipeline import InferenceService
 from heart_cdss.model_registry import load_production_bundle
-from heart_cdss.schemas import PatientFeatures
 
+API_BASE_URL = "http://127.0.0.1:8000"
 
 st.set_page_config(
     page_title="Heart Disease CDSS",
@@ -23,8 +23,19 @@ st.set_page_config(
 
 
 @st.cache_resource
-def get_service() -> InferenceService:
-    return InferenceService(load_production_bundle())
+def get_model_metadata() -> dict:
+    try:
+        response = requests.get(f"{API_BASE_URL}/model-info", timeout=2)
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException:
+        return load_production_bundle().metadata
+
+
+def request_prediction(payload: dict) -> dict:
+    response = requests.post(f"{API_BASE_URL}/predict", json=payload, timeout=5)
+    response.raise_for_status()
+    return response.json()
 
 
 def render_metric(label: str, value: str) -> None:
@@ -35,8 +46,7 @@ def render_metric(label: str, value: str) -> None:
 st.title("Heart Disease Clinical Decision Support")
 st.caption("Early-risk screening powered by the active versioned ML model.")
 
-service = get_service()
-metadata = service.bundle.metadata
+metadata = get_model_metadata()
 
 with st.sidebar:
     st.subheader("Active Model")
@@ -90,25 +100,29 @@ payload = {
 with right:
     st.subheader("Prediction")
     if submitted:
-        prediction = service.predict(PatientFeatures(**payload))
-        probability_pct = prediction["probability"] * 100
+        try:
+            prediction = request_prediction(payload)
+            probability_pct = prediction["probability"] * 100
 
-        if prediction["prediction"] == 1:
-            st.error(f"{prediction['risk_label']} ({probability_pct:.1f}% probability)")
-        else:
-            st.success(f"{prediction['risk_label']} ({probability_pct:.1f}% probability)")
+            if prediction["prediction"] == 1:
+                st.error(f"{prediction['risk_label']} ({probability_pct:.1f}% probability)")
+            else:
+                st.success(f"{prediction['risk_label']} ({probability_pct:.1f}% probability)")
 
-        m1, m2, m3 = st.columns(3)
-        with m1:
-            st.metric("Probability", f"{probability_pct:.1f}%")
-        with m2:
-            st.metric("Threshold", prediction["threshold"])
-        with m3:
-            st.metric("Model", prediction["model_version"])
+            m1, m2, m3 = st.columns(3)
+            with m1:
+                st.metric("Probability", f"{probability_pct:.1f}%")
+            with m2:
+                st.metric("Threshold", prediction["threshold"])
+            with m3:
+                st.metric("Model", prediction["model_version"])
 
-        st.divider()
-        st.subheader("Top Contributing Factors")
-        st.dataframe(prediction["top_factors"], hide_index=True, use_container_width=True)
+            st.divider()
+            st.subheader("Top Contributing Factors")
+            st.dataframe(prediction["top_factors"], hide_index=True, use_container_width=True)
+            st.caption(f"Telemetry event: {prediction['event_id']}")
+        except requests.RequestException:
+            st.error("Backend API is not reachable. Start FastAPI with: uvicorn heart_cdss.api.main:app --reload")
     else:
         st.info("Enter patient parameters and run prediction.")
         render_metric("Model", f"{metadata['model_name']} v{metadata['model_version']}")

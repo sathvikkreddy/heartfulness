@@ -2,7 +2,7 @@
 
 ## Scope
 
-Build a backend-first ML application for heart disease risk prediction. The frontend remains a replaceable presentation layer and can later be implemented in Streamlit, React, or another UI framework.
+Build a backend-first ML application for heart disease risk prediction. The frontend is implemented in Streamlit and remains replaceable because inference is exposed through a FastAPI service boundary.
 
 ## Work Breakdown
 
@@ -25,6 +25,7 @@ Build a backend-first ML application for heart disease risk prediction. The fron
    - Validate input using strict Pydantic schemas.
    - Run inference through the saved sklearn pipeline.
    - Return class label, probability, active threshold, model version, and top feature factors.
+   - Log privacy-safe telemetry metadata without storing patient inputs.
 
 5. Verification
    - Add schema tests.
@@ -33,4 +34,4 @@ Build a backend-first ML application for heart disease risk prediction. The fron
 
 ## Frontend Boundary
 
-The frontend will collect the same 13 features, submit a JSON payload to `/predict`, and render the returned risk label, probability, model version, and explanatory factors.
+The Streamlit frontend collects the same 13 features, submits a JSON payload to `/predict`, and renders the returned risk label, probability, model version, telemetry event id, and explanatory factors.

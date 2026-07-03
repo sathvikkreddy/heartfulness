@@ -97,7 +97,13 @@ The Streamlit frontend is located at `frontend/streamlit_app.py`. It captures th
 - predicted probability
 - decision threshold
 - active model version
-- top feature factors from the classifier
+- request-specific top feature factors from the classifier
+
+The frontend calls the FastAPI `/predict` endpoint for inference. This preserves the Client-Server / Model-as-a-Service pattern while keeping the UI lightweight.
+
+## Telemetry
+
+The API writes non-identifying prediction metadata to `logs/prediction_events.jsonl`. It records event id, timestamp, model version, prediction, probability, and threshold. Patient input features are not logged.
 
 ## Verification
 

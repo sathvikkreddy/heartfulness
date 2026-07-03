@@ -8,3 +8,4 @@ models/*_metadata.json
 models/production_model.json
 data/*.csv
 scripts/update_assignment_docx.py
+logs/
